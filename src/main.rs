@@ -103,16 +103,19 @@ async fn main(spawner: Spawner) -> ! {
     );
     let mut rtc = Rc::new(RefCell::new(PCF85063A::new(i2c.clone())));
     let mut battery = Rc::new(RefCell::new(Axp2101::new(i2c.clone())));
+    /* 
     let touch_controller = Rc::new(RefCell::new(FT3168::new(
         i2c.clone(),
         peripherals.GPIO10.into(),
         peripherals.GPIO15.into(),
     )));
     let input_matrix_driver = Rc::new(RefCell::new(InputMatrixDriver::new()));
-
+    */
+    /* 
     spawner
         .spawn(input_matrix_task(touch_controller.clone(), input_matrix_driver.clone()))
         .unwrap();
+    */
     spawner
         .spawn(run_ble(peripherals.BT, battery.clone(), rtc.clone()))
         .unwrap();
@@ -177,7 +180,7 @@ async fn main(spawner: Spawner) -> ! {
                 .unwrap();
             for (i, line_buf) in draw_buf.as_chunks_mut::<{ CO5300::WIDTH as usize }>().0.iter_mut().enumerate() {
                 time_text.draw(line_buf, draw_cursor_y + i as u16);
-                rect.draw(line_buf, draw_cursor_y + i as u16);
+                //rect.draw(line_buf, draw_cursor_y + i as u16);
             }
             //co5300.draw_pixels_with(0, draw_cursor_y, CO5300::WIDTH, 2, |x, y| draw_row_buf[((y - draw_cursor_y) * CO5300::WIDTH) as usize + x as usize]);
             
