@@ -1,10 +1,5 @@
-use core::cell::RefCell;
 
-use alloc::rc::Rc;
-use embassy_sync::{blocking_mutex::{NoopMutex, raw::{CriticalSectionRawMutex, NoopRawMutex}}, channel::Channel, signal::Signal, watch::Watch};
-use embassy_time::Timer;
 use heapless::Vec;
-use crate::{drivers::ft3168::FT3168, input_matrix::actions::InputAction};
 
 pub mod actions;
 pub mod matrix;

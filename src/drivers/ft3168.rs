@@ -3,9 +3,9 @@ use core::cell::RefCell;
 use esp_hal::{
     delay::Delay,
     gpio::{AnyPin, Level, Output, OutputConfig, Pull},
-    i2c::{self, master::Config}, time::Rate,
+    i2c::master::Config, time::Rate,
 };
-use log::{error, info};
+use log::error;
 
 use crate::drivers::i2c_bus::I2cBus;
 
@@ -32,7 +32,7 @@ impl FT3168 {
             OutputConfig::default().with_pull(Pull::Up),
         );
 
-        let mut driver = FT3168 {
+        let driver = FT3168 {
             i2c,
             touch_points: [const { None }; 2],
             reset_pin: RefCell::new(reset_pin),

@@ -1,100 +1,88 @@
-use core::{
-    f32::consts::{FRAC_1_SQRT_2, SQRT_2},
-    prelude::v1,
-};
+use crate::display::{color::RGB565, objects::Drawable};
+use nalgebra::Vector2;
 
-use crate::{
-    display::{color::RGB565, objects::Drawable},
-    utils::f32::{distance_squared_between, hypot_squared_of, square_of},
-};
-
-pub struct Rect {
-    pub x: u16,
-    pub y: u16,
-    pub width: u16,
-    pub height: u16,
+pub struct DisplayRect {
+    pub pos: Vector2<u16>,
+    pub size: Vector2<u16>,
     pub rounding: u16,
     pub color: RGB565,
     pub opacity: u8,
 }
-impl Rect {
-    pub fn new(x: u16, y: u16, width: u16, height: u16, color: RGB565, opacity: u8) -> Self {
-        Rect {
+impl DisplayRect {
+    pub fn new(
+        pos: impl Into<Vector2<u16>>,
+        size: impl Into<Vector2<u16>>,
+        color: RGB565,
+        opacity: u8,
+    ) -> Self {
+        DisplayRect {
             color,
-            height,
             rounding: 0,
-            width,
-            x,
-            y,
+            pos: pos.into(),
+            size: size.into(),
             opacity,
         }
     }
     pub fn new_rounded(
-        x: u16,
-        y: u16,
-        width: u16,
-        height: u16,
-        rounding: u16,
+        pos: impl Into<Vector2<u16>>,
+        size: impl Into<Vector2<u16>>,
         color: RGB565,
         opacity: u8,
+        rounding: u16,
     ) -> Self {
-        Rect {
-            color,
-            height,
-            rounding,
-            width,
-            x,
-            y,
-            opacity,
-        }
+        let mut display_rect = DisplayRect::new(pos, size, color, opacity);
+        display_rect.rounding = rounding;
+
+        display_rect
     }
 }
-impl Drawable for Rect {
+impl Drawable for DisplayRect {
     fn draw(&self, line_buf: &mut [RGB565; 410], line_buf_y: u16) {
-        if line_buf_y < self.y || line_buf_y > self.y + self.height - 1 {
+        if self.pos.y < line_buf_y || line_buf_y > self.pos.y + self.size.y {
             return;
         }
-        if self.rounding != 0 {
-            for x in self.x..(self.x + self.width) {
-                if x >= self.x && x < self.x + self.width {
-                    if (x < self.x + self.rounding || x > self.x + self.width - self.rounding)
-                        && (line_buf_y < self.y + self.rounding
-                            || line_buf_y > self.y + self.height - self.rounding)
+        for x in self.pos.x..self.pos.x + self.size.x {
+            if self.rounding != 0 {
+                for (rounding_center, corner_pos) in [
+                    (
+                        Vector2::new(self.rounding, self.rounding),
+                        Vector2::new(0, 0),
+                    ),
+                    (
+                        Vector2::new(self.size.x - self.rounding, self.rounding),
+                        Vector2::new(self.size.x - self.rounding, 0),
+                    ),
+                    (
+                        Vector2::new(self.rounding, self.size.y - self.rounding),
+                        Vector2::new(0, self.size.y - self.rounding),
+                    ),
+                    (
+                        Vector2::new(self.size.x - self.rounding, self.size.y - self.rounding),
+                        Vector2::new(self.size.x - self.rounding, self.size.y - self.rounding),
+                    ),
+                ] {
+                    let (rounding_center, corner_pos) =
+                        (rounding_center + self.pos, corner_pos + self.pos);
+                    // if in corner area
+                    if self.pos.x >= corner_pos.x
+                        && self.pos.x < corner_pos.x + self.rounding
+                        && self.pos.y >= corner_pos.y
+                        && self.pos.y < corner_pos.y + self.rounding
                     {
-                        let pos = (x as f32, line_buf_y as f32);
-                        let rect_rounding_squared = square_of(self.rounding as f32);
-                        for circle_center in [
-                            (
-                                (self.x + self.rounding) as f32,
-                                (self.y + self.rounding) as f32,
-                            ),
-                            (
-                                (self.x + self.width - self.rounding) as f32,
-                                (self.y + self.rounding) as f32,
-                            ),
-                            (
-                                (self.x + self.width - self.rounding) as f32,
-                                (self.y + self.height - self.rounding) as f32,
-                            ),
-                            (
-                                (self.x + self.rounding) as f32,
-                                (self.y + self.height - self.rounding) as f32,
-                            ),
-                        ] {
-                            if distance_squared_between(circle_center, pos) < rect_rounding_squared
-                            {
-                                line_buf[x as usize] =
-                                    line_buf[x as usize].overlayed_with(self.color, self.opacity);
-                            }
+                        let dist_to_corner = rounding_center - self.pos;
+                        // if within rounding radius, draw 
+                        if dist_to_corner.dot(&dist_to_corner) <= self.rounding.pow(2) {
+                            line_buf[x as usize] =
+                                line_buf[x as usize].overlayed_with(self.color, self.opacity);
+                            break;
                         }
+                        break;
                     } else {
                         line_buf[x as usize] =
                             line_buf[x as usize].overlayed_with(self.color, self.opacity);
                     }
                 }
-            }
-        } else {
-            for x in self.x..(self.x + self.width) {
+
                 line_buf[x as usize] =
                     line_buf[x as usize].overlayed_with(self.color, self.opacity);
             }

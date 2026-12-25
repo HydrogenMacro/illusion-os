@@ -4,7 +4,7 @@ use trouble_host::prelude::*;
 pub struct BLEManager {}
 
 impl BLEManager {
-    pub fn new(bt: BT<'static>) -> Self {
+    pub fn new(_bt: BT<'static>) -> Self {
         BLEManager {}
     }
 }

@@ -13,52 +13,40 @@
 
 mod display;
 pub mod drivers;
-pub mod scenes;
 pub mod flash_storage;
 pub mod input_matrix;
-pub mod utils;
+pub mod scenes;
 
 use crate::display::color::RGB565;
 use crate::display::drivers::co5300::CO5300;
-use crate::display::objects::shape::Rect;
-use crate::display::objects::text::{Anchor, Font, Text, TextChar, TextString};
+use crate::display::objects::shape::DisplayRect;
+use crate::display::objects::text::{Anchor, Font, Text};
 use crate::drivers::axp2101::Axp2101;
 use crate::drivers::ble::WatchGATTServer;
-use crate::drivers::ft3168::FT3168;
 use crate::drivers::i2c_bus::I2cBus;
 use crate::drivers::pcf85063a::PCF85063A;
 use crate::flash_storage::FLASH_STORAGE;
-use crate::input_matrix::driver::{InputMatrixDriver, input_matrix_task};
 use alloc::rc::Rc;
 use bt_hci::controller::ExternalController;
 use bytemuck::cast_slice_mut;
 use core::cell::RefCell;
 use display::objects::Drawable;
 use embassy_executor::Spawner;
-use embassy_futures::join::{join, join3};
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::blocking_mutex::raw::NoopRawMutex;
-use embassy_sync::mutex::Mutex;
-use embassy_time::{Duration, Instant, Timer};
+use embassy_futures::join::join3;
+use embassy_time::{Instant, Timer};
 use embedded_storage::ReadStorage;
 use esp_backtrace as _;
-use esp_bootloader_esp_idf::partitions::*;
-use esp_hal::gpio::interconnect::PeripheralInput;
+use esp_hal::clock::CpuClock;
+use esp_hal::gpio::*;
 use esp_hal::i2c::master::{Config as I2cConfig, I2c};
 use esp_hal::peripherals::{BT, LPWR};
 use esp_hal::rtc_cntl::Rtc;
 use esp_hal::time::Rate;
 use esp_hal::timer::timg::TimerGroup;
-use esp_hal::{
-    Blocking,
-    clock::CpuClock,
-    spi::master::{Config as SpiConfig, *},
-};
-use esp_hal::{gpio::*, system};
 use esp_radio::ble::Config as BleConfig;
 use esp_radio::ble::controller::BleConnector;
 use heapless::Vec;
-use log::{error, info, warn};
+use log::{info, warn};
 use trouble_host::{Address, prelude::*};
 //use trouble_host::prelude::*;
 extern crate alloc;
@@ -88,7 +76,7 @@ async fn main(spawner: Spawner) -> ! {
 
     info!("Embassy initialized!");
 
-    let mut flash_storage = esp_storage::FlashStorage::new(peripherals.FLASH);
+    let flash_storage = esp_storage::FlashStorage::new(peripherals.FLASH);
 
     FLASH_STORAGE.set(flash_storage);
 
@@ -101,9 +89,9 @@ async fn main(spawner: Spawner) -> ! {
         .with_scl(peripherals.GPIO7)
         .with_sda(peripherals.GPIO8),
     );
-    let mut rtc = Rc::new(RefCell::new(PCF85063A::new(i2c.clone())));
-    let mut battery = Rc::new(RefCell::new(Axp2101::new(i2c.clone())));
-    /* 
+    let rtc = Rc::new(RefCell::new(PCF85063A::new(i2c.clone())));
+    let battery = Rc::new(RefCell::new(Axp2101::new(i2c.clone())));
+    /*
     let touch_controller = Rc::new(RefCell::new(FT3168::new(
         i2c.clone(),
         peripherals.GPIO10.into(),
@@ -111,7 +99,7 @@ async fn main(spawner: Spawner) -> ! {
     )));
     let input_matrix_driver = Rc::new(RefCell::new(InputMatrixDriver::new()));
     */
-    /* 
+    /*
     spawner
         .spawn(input_matrix_task(touch_controller.clone(), input_matrix_driver.clone()))
         .unwrap();
@@ -120,7 +108,7 @@ async fn main(spawner: Spawner) -> ! {
         .spawn(run_ble(peripherals.BT, battery.clone(), rtc.clone()))
         .unwrap();
 
-    let mut co5300 = Rc::new(RefCell::new(CO5300::new(
+    let co5300 = Rc::new(RefCell::new(CO5300::new(
         peripherals.GPIO11,
         peripherals.SPI2,
         peripherals.DMA_CH0,
@@ -141,7 +129,7 @@ async fn main(spawner: Spawner) -> ! {
         ))
         .unwrap();
 
-    let mut scene: Vec<display::objects::DrawableItem, 10> = Vec::new();
+    let scene: Vec<display::objects::DrawableItem, 10> = Vec::new();
     let mut time_text = Text::new(
         CO5300::WIDTH / 2,
         CO5300::HEIGHT / 2,
@@ -149,7 +137,7 @@ async fn main(spawner: Spawner) -> ! {
         Font::Font3,
         |bg_color| bg_color.invert().overlayed_with(RGB565::WHITE, 70), // bg_color.overlayed_with(RGB565::BLACK, 150),
     );
-    let mut rect = Rect::new_rounded(40, 40, 80, 80, 40, RGB565::BLUE, 170);
+    //let _rect = DisplayRect::new_rounded(40, 40, 80, 80, 40, RGB565::BLUE, 170);
     loop {
         if co5300.borrow().display_off {
             Timer::after_millis(100).await;
@@ -158,7 +146,7 @@ async fn main(spawner: Spawner) -> ! {
         let rtc = rtc.borrow();
         let (time_hour_tens, time_hour_ones) = rtc.get_hour();
         let (time_min_tens, time_min_ones) = rtc.get_minute();
-        let (time_sec_tens, time_sec_ones) = rtc.get_second();
+        let (_time_sec_tens, _time_sec_ones) = rtc.get_second();
 
         time_text.content.clear();
         time_text.content.push_bytestr(&[time_hour_tens + b'0']);
@@ -168,7 +156,7 @@ async fn main(spawner: Spawner) -> ! {
         time_text.content.push_bytestr(&[time_min_ones + b'0']);
 
         //time_text.content.push_bytestr(&[time_secs_ones + b'0']);
-        let draw_start_time = Instant::now();
+        let _draw_start_time = Instant::now();
         let mut draw_buf = [RGB565::BLACK; 410 * 2];
         for draw_cursor_y in (0..CO5300::HEIGHT).step_by(2) {
             FLASH_STORAGE
@@ -178,13 +166,18 @@ async fn main(spawner: Spawner) -> ! {
                     cast_slice_mut(&mut draw_buf),
                 )
                 .unwrap();
-            for (i, line_buf) in draw_buf.as_chunks_mut::<{ CO5300::WIDTH as usize }>().0.iter_mut().enumerate() {
+            for (i, line_buf) in draw_buf
+                .as_chunks_mut::<{ CO5300::WIDTH as usize }>()
+                .0
+                .iter_mut()
+                .enumerate()
+            {
                 time_text.draw(line_buf, draw_cursor_y + i as u16);
                 //rect.draw(line_buf, draw_cursor_y + i as u16);
             }
             //co5300.draw_pixels_with(0, draw_cursor_y, CO5300::WIDTH, 2, |x, y| draw_row_buf[((y - draw_cursor_y) * CO5300::WIDTH) as usize + x as usize]);
-            
-            for a in &scene {
+
+            for _a in &scene {
                 //a.draw(&mut draw_row_buf[..], draw_cursor_y, 2);
             }
 
@@ -210,7 +203,7 @@ async fn boot_btn_task(
     co5300: Rc<RefCell<CO5300>>,
 ) {
     let mut boot_btn = Input::new(btn_gpio, InputConfig::default().with_pull(Pull::Down));
-    let mut rtc = Rtc::new(lpwr);
+    let _rtc = Rtc::new(lpwr);
     let mut display_is_on = true;
     loop {
         boot_btn.wait_for_rising_edge().await;

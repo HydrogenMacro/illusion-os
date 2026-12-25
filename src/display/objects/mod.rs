@@ -1,12 +1,11 @@
 use ambassador::{Delegate, delegatable_trait};
-use derive_more::Add;
 
 pub mod shape;
 pub mod text;
 
 use crate::display::{
     color::RGB565,
-    objects::{shape::Rect, text::Text},
+    objects::{shape::DisplayRect, text::Text},
 };
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -35,7 +34,7 @@ pub trait Drawable {
 #[delegate(Drawable)]
 pub enum DrawableItem {
     Text(DisplayObject<Text>),
-    Rect(DisplayObject<Rect>),
+    Rect(DisplayObject<DisplayRect>),
 }
 
 pub struct DisplayObject<T: Drawable> {
@@ -49,7 +48,6 @@ impl<T: Drawable> DisplayObject<T> {
 }
 impl<T: Drawable> Drawable for DisplayObject<T> {
     fn draw(&self, line_buf: &mut [RGB565; 410], line_buf_y: u16) {
-        self.object
-            .draw(line_buf, line_buf_y);
+        self.object.draw(line_buf, line_buf_y);
     }
 }

@@ -1,4 +1,3 @@
-use crate::display::objects::{DisplayObject, DrawableItem};
 
 pub mod watch_face;
 

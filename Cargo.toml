@@ -1,11 +1,10 @@
 [package]
-edition      = "2024"
-name         = "illusion-os"
-rust-version = "1.88"
-version      = "0.1.0"
+edition = "2024"
+name = "illusion-os"
+version = "0.1.0"
 
 [dependencies]
-esp-hal = { version = "~1.0", features = ["esp32c6", "log-04", "unstable"] }
+esp-hal = { version = "~1.0.0", features = ["esp32c6", "log-04", "unstable"] }
 
 esp-rtos = { version = "0.2.0", features = [
   "embassy",
@@ -16,9 +15,9 @@ esp-rtos = { version = "0.2.0", features = [
 ] }
 
 esp-bootloader-esp-idf = { version = "0.4.0", features = ["esp32c6", "log-04"] }
-log                    = "0.4.27"
+log = "0.4.35"
 
-embassy-net = { version = "0.7", features = [
+embassy-net = { version = "0.7.1", features = [
   "dhcpv4",
   "log",
   "medium-ethernet",
@@ -36,8 +35,8 @@ esp-backtrace = { version = "0.18.1", features = [
 esp-println = { version = "0.16.1", features = ["esp32c6", "log-04"] }
 # for more networking protocol support see https://crates.io/crates/edge-net
 bt-hci = "0.6.0"
-embassy-executor = { version = "0.9", features = ["log"] }
-embassy-time = { version = "0.5", features = ["log"] }
+embassy-executor = { version = "0.9.1", features = ["log"] }
+embassy-time = { version = "0.5.2", features = ["log"] }
 esp-radio = { version = "0.17.0", features = [
   "ble",
   # "coex",
@@ -49,23 +48,29 @@ esp-radio = { version = "0.17.0", features = [
   # "wifi",
 ] }
 
-trouble-host = { version = "0.5", features = ["gatt"] }
+trouble-host = { version = "0.5.1", features = ["gatt"] }
 
 critical-section = "1.2.0"
-static_cell      = "2.1.1"
-heapless = "0.9.2"
-bytemuck = "1.25.0"
-derive_more = { version = "2.1.1", default-features = false, features = ["full"] }
-anyhow = { version = "1.0.102", default-features = false }
+static_cell = "2.1.1"
+heapless = "0.9.4"
+bytemuck = "1.25.2"
+derive_more = { version = "2.1.1", default-features = false, features = [
+  "full",
+] }
+anyhow = { version = "1.0.105", default-features = false }
 esp-storage = { version = "0.8.1", features = ["esp32c6"] }
 num_enum = { version = "0.7.6", default-features = false }
-embedded-storage = "0.3.1"
+embedded-storage = "0.3.2"
 constime = "0.4.1"
 embassy-futures = { version = "0.1.2", features = ["log"] }
-embassy-sync = { version = "0.7.0", features = ["log"] }
-chrono = { version = "0.4.44", default-features = false }
-ambassador = "0.5.0"
+embassy-sync = { version = "0.7.2", features = ["log"] }
+ambassador = "0.5.2"
 multiconst = "0.2.2"
+nalgebra = { version = "0.35.0", default-features = false }
+fixed = { version = "1.31.0", default-features = false, features = [
+  "num-traits",
+] }
+jiff = { version = "1.1.1", default-features = false }
 
 [patch.crates-io]
 heapless = { git = "https://github.com/rust-embedded/heapless" }
@@ -76,10 +81,10 @@ heapless = { git = "https://github.com/rust-embedded/heapless" }
 opt-level = "s"
 
 [profile.release]
-codegen-units    = 1     # LLVM can perform better optimizations using a single thread
-debug            = 2
+codegen-units = 1        # LLVM can perform better optimizations using a single thread
+debug = 2
 debug-assertions = false
-incremental      = false
-lto              = 'fat'
-opt-level        = 's'
-overflow-checks  = false
+incremental = false
+lto = 'fat'
+opt-level = 's'
+overflow-checks = false

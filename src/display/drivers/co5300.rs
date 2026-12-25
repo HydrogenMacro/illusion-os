@@ -1,14 +1,12 @@
-use bytemuck::{cast, cast_ref, cast_slice};
-use embassy_time::Timer;
+use bytemuck::{cast, cast_slice};
 use esp_hal::{
     Blocking,
-    dma::{DmaChannel, DmaChannelFor},
+    dma::DmaChannelFor,
     gpio::{interconnect::PeripheralOutput, *},
     spi::master::{Config as SpiConfig, Instance as SpiInstance, *},
     time::Rate,
 };
 use heapless::Vec;
-use log::info;
 
 use super::{super::color::RGB565, co5300_commands::*};
 
@@ -40,8 +38,8 @@ impl CO5300 {
         sio3: impl PeripheralOutput<'static>,
         cs: impl OutputPin + 'static,
     ) -> Self {
-        let mut reset_pin = Output::new(reset_pin, Level::High, OutputConfig::default());
-        let mut cs_pin = Output::new(cs, Level::High, OutputConfig::default());
+        let reset_pin = Output::new(reset_pin, Level::High, OutputConfig::default());
+        let cs_pin = Output::new(cs, Level::High, OutputConfig::default());
         let (rx_buffer, rx_descriptors, tx_buffer, tx_descriptors) =
             esp_hal::dma_buffers!(CO5300::MAX_PIXELS_SENT_AT_ONCE as usize * size_of::<u16>());
 
@@ -49,7 +47,7 @@ impl CO5300 {
 
         let dma_tx_buf = esp_hal::dma::DmaTxBuf::new(tx_descriptors, tx_buffer).unwrap();
 
-        let mut spi = Spi::new(
+        let spi = Spi::new(
             spi,
             SpiConfig::default().with_frequency(Rate::from_mhz(Self::SPI_FREQUENCY_MHZ)),
         )

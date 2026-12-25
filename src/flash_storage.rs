@@ -1,4 +1,4 @@
-use core::{cell::UnsafeCell, mem::MaybeUninit, ops::{Deref, DerefMut}, sync::atomic::{AtomicBool, AtomicU32, Ordering}};
+use core::{cell::UnsafeCell, sync::atomic::{AtomicBool, Ordering}};
 
 use derive_more::{Deref, DerefMut};
 

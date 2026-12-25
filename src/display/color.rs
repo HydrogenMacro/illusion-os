@@ -1,4 +1,4 @@
-use bytemuck::{AnyBitPattern, Pod, Zeroable};
+use bytemuck::{Pod, Zeroable};
 use derive_more::{Debug, Deref, DerefMut};
 
 #[derive(Clone, Copy, Deref, DerefMut, Debug)]

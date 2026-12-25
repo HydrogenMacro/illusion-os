@@ -1,6 +1,5 @@
-use chrono::{DateTime, Datelike, FixedOffset, TimeZone, Timelike};
-use log::info;
-use num_enum::{FromPrimitive, IntoPrimitive, TryFromPrimitive};
+use num_enum::{IntoPrimitive, TryFromPrimitive};
+use jiff;
 
 use crate::drivers::i2c_bus::I2cBus;
 
@@ -8,12 +7,15 @@ use crate::drivers::i2c_bus::I2cBus;
 /// This operates in 24hr mode
 pub struct PCF85063A {
     i2c: I2cBus,
-    timezone_utc_offset_hrs: i32
+    timezone_utc_offset_hrs: i32,
 }
 impl PCF85063A {
     pub const ADDRESS: u8 = 0x51;
     pub fn new(i2c: I2cBus) -> Self {
-        let pcf = PCF85063A { i2c, timezone_utc_offset_hrs: -5 };
+        let pcf = PCF85063A {
+            i2c,
+            timezone_utc_offset_hrs: -5,
+        };
         pcf.update_config();
         pcf
     }
@@ -66,21 +68,21 @@ impl PCF85063A {
         debug_assert!(1 <= month && month < 12);
         let (tens, ones) = (month / 10, month % 10);
         if let Some(mut i2c) = self.i2c.try_access() {
-            i2c.write(PCF85063A::ADDRESS, &[0x09, ones | (tens << 4)]).unwrap();
+            i2c.write(PCF85063A::ADDRESS, &[0x09, ones | (tens << 4)])
+                .unwrap();
         }
     }
     pub fn set_year(&self, year: u8) {
         debug_assert!(year < 99);
         let (tens, ones) = (year / 10, year % 10);
         if let Some(mut i2c) = self.i2c.try_access() {
-            i2c.write(PCF85063A::ADDRESS, &[0x0A, ones | (tens << 4)]).unwrap();
+            i2c.write(PCF85063A::ADDRESS, &[0x0A, ones | (tens << 4)])
+                .unwrap();
         }
     }
     pub fn set_from_unix_epoch(&self, unix_epoch: i64) {
-        let date_time: DateTime<FixedOffset> = DateTime::from_timestamp_secs(unix_epoch)
-            .unwrap()
-            // timezone is +1 cuz i cbb to deal with daylight savings
-            .with_timezone(&TimeZone::from_offset(&FixedOffset::east_opt((self.timezone_utc_offset_hrs + 1) * 3600).unwrap()));
+        
+        /* 
         self.set_second(date_time.second() as u8);
         self.set_minute(date_time.minute() as u8);
         self.set_hour(date_time.hour() as u8);
@@ -88,6 +90,7 @@ impl PCF85063A {
         self.set_month(date_time.month() as u8);
         self.set_year((date_time.year() - 2000) as u8);
         self.set_weekday(date_time.weekday().num_days_from_sunday() as u8);
+        */
     }
     /// (tens place, ones place)
     pub fn get_second(&self) -> (u8, u8) {

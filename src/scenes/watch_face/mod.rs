@@ -1,7 +1,4 @@
-use crate::{
-    display::objects::{DisplayObject, DrawableItem, ZLevel, text::Text},
-    scenes::Scene,
-};
+use crate::display::objects::text::Text;
 
 pub struct WatchFace {
     time_text: Text,
